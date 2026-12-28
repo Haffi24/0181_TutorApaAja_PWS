@@ -1,7 +1,4 @@
-const REQUIRED_ENV_VARS = [
-  'DB_HOST',
-  'DB_USER',
-  'DB_NAME',
+const BASE_REQUIRED_ENV_VARS = [
   'JWT_ACCESS_SECRET',
   'JWT_REFRESH_SECRET'
 ];
@@ -70,10 +67,22 @@ function parseBodyLimit(value, fallback, name) {
 }
 
 function validateEnv() {
-  const missingVars = REQUIRED_ENV_VARS.filter((name) => {
+  const missingVars = BASE_REQUIRED_ENV_VARS.filter((name) => {
     const value = process.env[name];
     return typeof value !== 'string' || value.trim() === '';
   });
+
+  const hasDatabaseUrl =
+    typeof process.env.DATABASE_URL === 'string' && process.env.DATABASE_URL.trim() !== '';
+
+  if (!hasDatabaseUrl) {
+    for (const name of ['DB_HOST', 'DB_USER', 'DB_NAME']) {
+      const value = process.env[name];
+      if (typeof value !== 'string' || value.trim() === '') {
+        missingVars.push(name);
+      }
+    }
+  }
 
   if (missingVars.length > 0) {
     throw new Error(
@@ -86,7 +95,7 @@ function validateEnv() {
   }
 
   const port = parsePort(process.env.PORT, 3000, 'PORT');
-  const dbPort = parsePort(process.env.DB_PORT, 3306, 'DB_PORT');
+  const dbPort = parsePort(process.env.DB_PORT, hasDatabaseUrl ? 5432 : 3306, 'DB_PORT');
   const corsAllowedOrigins = parseCorsOrigins(process.env.CORS_ALLOWED_ORIGINS);
   const jsonBodyLimit = parseBodyLimit(process.env.JSON_BODY_LIMIT, '100kb', 'JSON_BODY_LIMIT');
   const authRateLimitWindowMs = parsePositiveIntEnv(
@@ -104,6 +113,7 @@ function validateEnv() {
   return {
     port,
     dbPort,
+    hasDatabaseUrl,
     corsAllowedOrigins,
     jsonBodyLimit,
     authRateLimitWindowMs,
