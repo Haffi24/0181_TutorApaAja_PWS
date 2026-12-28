@@ -1,16 +1,13 @@
-const mysql = require('mysql2/promise');
-require('dotenv').config();
+﻿const sequelize = require('./sequelize');
 
-const pool = mysql.createPool({
-  host: process.env.DB_HOST,
-  port: Number(process.env.DB_PORT) || 3306,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0,
-  namedPlaceholders: false
-});
+const pool = {
+  query: async (sql) => {
+    await sequelize.authenticate();
+    return sequelize.query(sql);
+  },
+  end: async () => {
+    await sequelize.close();
+  }
+};
 
 module.exports = pool;
