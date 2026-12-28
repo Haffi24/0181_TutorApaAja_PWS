@@ -1,7 +1,9 @@
-require('dotenv').config();
+﻿require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const { validateEnv } = require('./config/env');
+const swaggerUi = require('swagger-ui-express');
+const swaggerSpec = require('./config/swagger');
 
 let envConfig;
 try {
@@ -99,51 +101,58 @@ app.use('/payments', paymentRoutes);
 app.use('/reviews', reviewRoutes);
 app.use('/admin', adminRoutes);
 
+// Swagger UI Documentation
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+
 app.use(notFoundHandler);
 app.use(handleSecurityError);
 app.use(errorHandler);
 
-const PORT = envConfig.port;
-const server = app.listen(PORT, () => {
-  console.log(`Server TutorApaAja berjalan di port ${PORT}`);
-});
+module.exports = app;
 
-let isShuttingDown = false;
-
-async function shutdown(signal) {
-  if (isShuttingDown) {
-    return;
-  }
-  isShuttingDown = true;
-  console.log(`Menerima sinyal ${signal}, menutup server dan koneksi database...`);
-
-  const forceExitTimer = setTimeout(() => {
-    console.error('Batas waktu penutupan terlampaui, menghentikan proses secara paksa.');
-    process.exit(1);
-  }, 10000);
-  forceExitTimer.unref();
-
-  server.close(async (serverErr) => {
-    if (serverErr) {
-      console.error('Gagal menutup server HTTP:', serverErr.message);
-    }
-
-    try {
-      await pool.end();
-      console.log('Koneksi pool MySQL berhasil ditutup.');
-      clearTimeout(forceExitTimer);
-      process.exit(serverErr ? 1 : 0);
-    } catch (dbErr) {
-      console.error('Gagal menutup pool MySQL:', dbErr.message);
-      clearTimeout(forceExitTimer);
-      process.exit(1);
-    }
+if (require.main === module) {
+  const PORT = envConfig.port;
+  const server = app.listen(PORT, () => {
+    console.log(`Server TutorApaAja berjalan di port ${PORT}`);
   });
 
-  if (typeof server.closeIdleConnections === 'function') {
-    server.closeIdleConnections();
-  }
-}
+  let isShuttingDown = false;
 
-process.on('SIGINT', () => shutdown('SIGINT'));
-process.on('SIGTERM', () => shutdown('SIGTERM'));
+  async function shutdown(signal) {
+    if (isShuttingDown) {
+      return;
+    }
+    isShuttingDown = true;
+    console.log(`Menerima sinyal ${signal}, menutup server dan koneksi database...`);
+
+    const forceExitTimer = setTimeout(() => {
+      console.error('Batas waktu penutupan terlampaui, menghentikan proses secara paksa.');
+      process.exit(1);
+    }, 10000);
+    forceExitTimer.unref();
+
+    server.close(async (serverErr) => {
+      if (serverErr) {
+        console.error('Gagal menutup server HTTP:', serverErr.message);
+      }
+
+      try {
+        await pool.end();
+        console.log('Koneksi pool MySQL berhasil ditutup.');
+        clearTimeout(forceExitTimer);
+        process.exit(serverErr ? 1 : 0);
+      } catch (dbErr) {
+        console.error('Gagal menutup pool MySQL:', dbErr.message);
+        clearTimeout(forceExitTimer);
+        process.exit(1);
+      }
+    });
+
+    if (typeof server.closeIdleConnections === 'function') {
+      server.closeIdleConnections();
+    }
+  }
+
+  process.on('SIGINT', () => shutdown('SIGINT'));
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+}
