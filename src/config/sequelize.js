@@ -1,4 +1,5 @@
-﻿require('dotenv').config();
+require('dotenv').config();
+const pg = require('pg');
 const { Sequelize } = require('sequelize');
 
 if (!process.env.DATABASE_URL) {
@@ -13,6 +14,7 @@ function createSequelizeFromUrl(rawUrl) {
 
   return new Sequelize(parsed.toString(), {
     dialect: 'postgres',
+    dialectModule: pg,
     logging: false,
     dialectOptions: {
       ssl: {
