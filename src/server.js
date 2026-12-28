@@ -1,4 +1,4 @@
-﻿require('dotenv').config();
+require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const { validateEnv } = require('./config/env');
@@ -102,7 +102,22 @@ app.use('/reviews', reviewRoutes);
 app.use('/admin', adminRoutes);
 
 // Swagger UI Documentation
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+app.get('/api-docs.json', (req, res) => {
+  res.json(swaggerSpec);
+});
+
+app.use(
+  '/api-docs',
+  swaggerUi.serve,
+  swaggerUi.setup(swaggerSpec, {
+    explorer: true,
+    customCssUrl: 'https://unpkg.com/swagger-ui-dist@5/swagger-ui.css',
+    customJs: [
+      'https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js',
+      'https://unpkg.com/swagger-ui-dist@5/swagger-ui-standalone-preset.js'
+    ]
+  })
+);
 
 app.use(notFoundHandler);
 app.use(handleSecurityError);
@@ -138,11 +153,11 @@ if (require.main === module) {
 
       try {
         await pool.end();
-        console.log('Koneksi pool MySQL berhasil ditutup.');
+        console.log('Koneksi pool database berhasil ditutup.');
         clearTimeout(forceExitTimer);
         process.exit(serverErr ? 1 : 0);
       } catch (dbErr) {
-        console.error('Gagal menutup pool MySQL:', dbErr.message);
+        console.error('Gagal menutup pool database:', dbErr.message);
         clearTimeout(forceExitTimer);
         process.exit(1);
       }
