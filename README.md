@@ -2,6 +2,11 @@
 
 Backend REST API untuk aplikasi **TutorApaAja** (marketplace tutor privat). Dibangun pakai **Node.js**, **Express.js**, dan **MySQL** dengan autentikasi JWT serta upload file lokal (`multer`).
 
+- **Pengembang:** Haffi Saifulloh (NIM: 20240140181)
+- **Repository GitHub:** https://github.com/Haffi24/0181_TutorApaAja_PWS
+- **Live API (Vercel):** https://0181-tutor-apa-aja-pws-wn6e.vercel.app
+- **Use Case Diagram & ERD (Google Docs):** https://docs.google.com/document/d/1TBYjXDGcQ_Hq97v4ZqXqmq_HNkyr-LWAbhoIcDaalp8/edit?usp=sharing
+
 ## Progress Mingguan (Pertemuan 9-16)
 
 ### Pertemuan 9 (11 - 17 November 2026)
@@ -60,7 +65,7 @@ Persiapan struktur repositori dan penyelarasan skema database 9 tabel sebelum mu
 | --- | --- | --- |
 | Folder Upload | `a9c17c3` | Struktur folder `uploads/` dengan `.gitkeep` dan `.gitignore`. |
 | Catatan Android | `be1c30a` | Catatan integrasi Retrofit (`10.0.2.2`, JWT, dan `/uploads`). |
-| Finalisasi README | *(commit ini)* | Menambahkan tabel progress mingguan (Pertemuan 9-16) di bagian atas. |
+| Finalisasi README | *(commit ini)* | Menambahkan tautan proyek dan tabel progress mingguan (Pertemuan 9-16) di bagian atas. |
 
 ### Pertemuan 16
 Siap untuk demo, presentasi, dan pengujian akhir bersama aplikasi Android.
