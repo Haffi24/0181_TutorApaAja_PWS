@@ -11,22 +11,53 @@ function convertMysqlPlaceholders(sql, params = []) {
   return { convertedSql, values };
 }
 
+async function runQuery(sql, params = [], transaction = null) {
+  await sequelize.authenticate();
+  const { convertedSql, values } = convertMysqlPlaceholders(sql, params);
+  const trimmed = convertedSql.trim().toUpperCase();
+  const isSelect = trimmed.startsWith('SELECT') || trimmed.startsWith('WITH');
+
+  const options = {
+    bind: values,
+    type: isSelect ? QueryTypes.SELECT : QueryTypes.RAW
+  };
+
+  if (transaction) {
+    options.transaction = transaction;
+  }
+
+  const rows = await sequelize.query(convertedSql, options);
+  return [rows, null];
+}
+
 const pool = {
-  query: async (sql, params = []) => {
-    await sequelize.authenticate();
-    const { convertedSql, values } = convertMysqlPlaceholders(sql, params);
-    const trimmed = convertedSql.trim().toUpperCase();
-    const isSelect = trimmed.startsWith('SELECT') || trimmed.startsWith('WITH');
-
-    const rows = await sequelize.query(convertedSql, {
-      bind: values,
-      type: isSelect ? QueryTypes.SELECT : QueryTypes.RAW
-    });
-
-    return [rows, null];
-  },
-  execute: async (sql, params = []) => {
-    return pool.query(sql, params);
+  query: async (sql, params = []) => runQuery(sql, params),
+  execute: async (sql, params = []) => runQuery(sql, params),
+  getConnection: async () => {
+    let transaction = null;
+    return {
+      query: async (sql, params = []) => runQuery(sql, params, transaction),
+      execute: async (sql, params = []) => runQuery(sql, params, transaction),
+      beginTransaction: async () => {
+        await sequelize.authenticate();
+        transaction = await sequelize.transaction();
+      },
+      commit: async () => {
+        if (transaction) {
+          await transaction.commit();
+          transaction = null;
+        }
+      },
+      rollback: async () => {
+        if (transaction) {
+          await transaction.rollback();
+          transaction = null;
+        }
+      },
+      release: () => {
+        transaction = null;
+      }
+    };
   },
   end: async () => {
     await sequelize.close();
